@@ -28,17 +28,29 @@ fi
 
 # List of noisy dotfolders to exclude
 EXCLUDES=(
-  ".cache"
-  ".config"
-  ".kube/cache"
-  ".local"
-  ".minikube/cache"
-  ".mozilla"
-  ".thunderbird"
-  ".Trash"
-  ".var"
-  ".vscode"
-  ".zoom"
+  "/.cache"
+  "/.config"
+  "/.kube/cache"
+  "/.local"
+  "/.minikube/cache"
+  "/.mozilla"
+  "/.thunderbird"
+  "/.Trash"
+  "/.var"
+  "/.vscode"
+  "/.zoom"
+  # Hermes application and managed dependencies
+  "/.hermes/hermes-agent/"
+  "/.hermes/tools/"
+  "/.hermes/installs/"
+  "/.hermes/node/"
+  "/.hermes/bin/"
+  "/.hermes/cache/uv/"
+  # Hermes logs and local recovery copies
+  "/.hermes/logs/"
+  "/.hermes/checkpoints/"
+  "/.hermes/backups/"
+  "/.hermes/state-snapshots/"
 )
 
 # Check for non-dotfiles in $DEST and ask for confirmation before removal
@@ -47,7 +59,7 @@ while IFS= read -r entry; do
   NON_DOTFILES+=("$entry")
 done < <(find "$DEST" -maxdepth 1 -mindepth 1 ! -name ".*" -printf "%f\n")
 
-if [[ ${#NON_DOTFILES[@]} -gt 0 ]]; then
+if [[ ${#NON_DOTFILES[@]} -gt 0 ]] && ! $DRYRUN; then
   echo "[WARN] The following non-dotfiles exist in the backup directory and will be removed:"
   for file in "${NON_DOTFILES[@]}"; do
     echo " - $file"
@@ -66,10 +78,10 @@ fi
 
 # Collect dotfiles and dotfolders in $HOME (excluding . and ..)
 shopt -s dotglob nullglob
-DOTFILES=( "$HOME"/.[!.]* "$HOME"/.??* )
+DOTFILES=( "$HOME"/.[!.]* "$HOME"/..?* )
 
 # Assemble rsync options
-RSYNC_OPTS=(-a --delete --itemize-changes)
+RSYNC_OPTS=(-a --delete --delete-excluded --itemize-changes)
 $DRYRUN && RSYNC_OPTS+=("--dry-run")
 
 for exclude in "${EXCLUDES[@]}"; do
