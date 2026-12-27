@@ -85,7 +85,9 @@ if [ "${1}" = "subscript" ]; then
   if hash snap 2>/dev/null; then
     echo "Updating Snaps"
     echo "=============="
-    sudo snap refresh --color=always --unicode=always --abs-time || error
+    sudo snap refresh --color=always --unicode=always --abs-time 2>&1 | tee "${TEMPFILE}"
+    [[ ${PIPESTATUS[0]} == 0 ]] || error
+    SNAPUPDATE=$(<"${TEMPFILE}")
     echo
   else
     echo "Snap is not installed."
@@ -96,7 +98,8 @@ if [ "${1}" = "subscript" ]; then
   if hash flatpak 2>/dev/null; then
     echo "Updating Flatpaks"
     echo "================="
-    sudo flatpak update --noninteractive
+    sudo flatpak update --noninteractive 2>&1 | tee "${TEMPFILE}"
+    FLATPAKUPDATE=$(<"${TEMPFILE}")
     echo
   else
     echo "Flatpak is not installed."
@@ -194,6 +197,16 @@ if [ "${1}" = "subscript" ]; then
     fi
   fi
   echo
+  if [[ ${SNAPUPDATE} ]]; then
+    echo "Snap updates:"
+    printf '%s\n' "${SNAPUPDATE}"
+    echo
+  fi
+  if [[ ${FLATPAKUPDATE} ]]; then
+    echo "Flatpak updates:"
+    printf '%s\n' "${FLATPAKUPDATE}"
+    echo
+  fi
   if [[ ${INSTALLS} ]]; then
     echo "Installs:"
     echo "${INSTALLS}"
